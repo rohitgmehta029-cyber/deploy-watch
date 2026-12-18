@@ -1,0 +1,21 @@
+{{- if or .Values.config .Values.codeowners }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "deploy-watch.fullname" . }}
+  labels:
+    {{- include "deploy-watch.labels" . | nindent 4 }}
+data:
+  {{- with .Values.config }}
+  deploy-watch.yaml: |
+    {{- if kindIs "string" . }}
+    {{- . | nindent 4 }}
+    {{- else }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+  {{- end }}
+  {{- with .Values.codeowners }}
+  CODEOWNERS: |
+    {{- . | nindent 4 }}
+  {{- end }}
+{{- end }}

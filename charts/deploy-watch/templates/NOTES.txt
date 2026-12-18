@@ -1,0 +1,8 @@
+deploy-watch is running{{ if not .Values.config }} in demo mode (no config set){{ end }}.
+
+Announce a deploy from your pipeline:
+
+  kubectl port-forward svc/{{ include "deploy-watch.fullname" . }} 8080:{{ .Values.service.port }}
+  curl -X POST localhost:8080/v1/deploys \
+    -H "Authorization: Bearer $DW_API_TOKEN" \
+    -d '{"service":"orders-api","version":"v2.14.0","previous_version":"v2.13.4","commit":"<sha>","previous_commit":"<sha>"}'
