@@ -1,0 +1,7 @@
+services:
+  - type: web
+    name: deploy-watch
+    runtime: docker
+    plan: free
+    healthCheckPath: /healthz
+    # No config file: the service runs in demo mode and serves the sample deploy.

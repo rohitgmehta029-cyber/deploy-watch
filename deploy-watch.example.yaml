@@ -1,0 +1,97 @@
+# deploy-watch configuration. Copy to deploy-watch.yaml and edit.
+# ${VAR} values are read from the environment, so secrets stay out of the file.
+
+log_source:
+  type: loki                         # loki or file
+  loki:
+    url: ${LOKI_URL}                 # e.g. http://loki:3100 or your Grafana Cloud Loki URL
+    # LogQL used for each service. {{service}} is replaced with the service name.
+    query: '{service="{{service}}"} |~ "(?i)(error|panic|fatal)"'
+    tenant_id: ""                    # X-Scope-OrgID for multi-tenant Loki
+    username: ${LOKI_USERNAME}       # Grafana Cloud: the numeric user id
+    password: ${LOKI_PASSWORD}       # Grafana Cloud: an access policy token
+  # file:
+  #   path: ./logs/app.jsonl          # JSON lines with time, level, msg, stack, user_id
+
+changes:
+  type: github                       # github, git, or none (send changes in the deploy event)
+  github:
+    token: ${GITHUB_TOKEN}           # read access to contents is enough
+  # git:
+  #   dir: /srv/checkout
+
+ownership:
+  codeowners: ./.github/CODEOWNERS
+  git_blame_dir: ""                  # a local clone, for git blame when a file did not change
+  strip_prefixes: ["/app/"]          # turns /app/internal/x.go into internal/x.go
+  team_aliases:
+    "@acme/pricing-eng": pricing     # CODEOWNERS team -> on-call team name
+  people:
+    - handle: asha
+      team: pricing
+      github: asha-k
+      emails: [asha@acme.dev]
+      slack: U01ABCDEF               # Slack member id, for @mentions
+      jira: 5b10a2844c20165700ede21g # Jira account id, for assignment
+
+oncall:
+  type: schedule                     # schedule or pagerduty
+  schedule:
+    pricing:
+      members: [sam, asha]
+      start: 2026-12-14T09:00:00Z    # when the first member's shift began
+      every: 168h                    # hand over weekly
+      overrides:
+        - person: asha
+          start: 2026-12-24T00:00:00Z
+          end: 2026-12-26T00:00:00Z
+  # pagerduty:
+  #   token: ${PAGERDUTY_TOKEN}
+  #   policies:
+  #     pricing: PABC123
+
+watch:
+  baseline: 1h                       # compare with this window before the deploy
+  window: 30m                        # keep watching this long after it
+  interval: 1m                       # poll Loki this often
+  settle: 0s                         # ignore errors in the first N seconds (switch-over noise)
+
+policy:
+  min_events: 5                      # ignore anything seen fewer times
+  regression_factor: 3               # an old error counts as regressed at 3x its old rate...
+  regression_min_rate: 1             # ...and at least 1 per minute
+  p0: {rate_per_min: 20, users: 50}  # on critical or high services
+  p1: {rate_per_min: 5, users: 10}
+  crash_is_p0: true                  # any new panic on a critical service is a P0
+
+services:
+  - name: orders-api
+    criticality: critical            # critical, high, normal or low
+    team: checkout                   # fallback owner when nothing else matches
+    rollback:
+      mode: recommend                # off, recommend or auto
+      min_priority: P0
+      # hook_url: https://deployer.internal/rollback   # called in auto mode
+  - name: email-worker
+    criticality: low
+
+sinks:
+  - type: github
+    repo: acme/shop
+    token: ${GITHUB_TOKEN}           # needs issues: write
+    labels: [incident]
+  - type: slack
+    webhook_url: ${SLACK_WEBHOOK_URL}
+  # - type: jira
+  #   base_url: https://acme.atlassian.net
+  #   email: ${JIRA_EMAIL}
+  #   token: ${JIRA_TOKEN}
+  #   project: OPS
+  # - type: webhook
+  #   url: https://example.com/deploy-watch
+  # - type: log
+
+summary:
+  provider: template                 # template, or claude for an AI-written summary
+  # model: ${DW_SUMMARY_MODEL}       # required for claude: a model id from Anthropic's docs
+  # api_key: ${ANTHROPIC_API_KEY}

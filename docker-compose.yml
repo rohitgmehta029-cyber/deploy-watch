@@ -1,0 +1,39 @@
+# A local stack: Loki, Grafana, deploy-watch and a generator that replays a bad deploy.
+#   docker compose up --build
+#   Grafana:      http://localhost:3000  (dashboard: deploy-watch > orders-api errors)
+#   deploy-watch: http://localhost:8080/v1/deploys
+# The deploy happens 90 seconds after start; tickets show in `docker compose logs -f deploywatch`.
+services:
+  loki:
+    image: grafana/loki:3.5.0
+    command: -config.file=/etc/loki/loki.yaml
+    volumes:
+      - ./deploy/loki/loki.yaml:/etc/loki/loki.yaml:ro
+    ports: ["3100:3100"]
+
+  grafana:
+    image: grafana/grafana:12.0.0
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Admin
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"
+    volumes:
+      - ./deploy/grafana/provisioning:/etc/grafana/provisioning:ro
+    ports: ["3000:3000"]
+    depends_on: [loki]
+
+  deploywatch:
+    build: .
+    command: ["serve", "-config", "/etc/deploy-watch/deploy-watch.yaml"]
+    volumes:
+      - ./examples/compose:/etc/deploy-watch:ro
+    ports: ["8080:8080"]
+    depends_on: [loki]
+
+  loggen:
+    build: .
+    entrypoint: ["loggen"]
+    environment:
+      LOKI_URL: http://loki:3100
+      DEPLOYWATCH_URL: http://deploywatch:8080
+    depends_on: [loki, deploywatch]
