@@ -1,0 +1,20 @@
+name: Feature or adapter request
+description: A new log source, ticket tracker, on-call tool, or a change in how issues are ranked.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem you want solved
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What you'd like deploy-watch to do
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Contributing
+      options:
+        - label: I'd like to send a pull request for this

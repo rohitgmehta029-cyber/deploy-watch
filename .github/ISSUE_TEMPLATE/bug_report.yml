@@ -1,0 +1,26 @@
+name: Bug report
+description: Something deploy-watch did wrong, such as a wrong priority, owner or grouping.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what you expected
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: How to reproduce
+      description: The command or deploy event, and a few log lines with any secrets or personal data removed.
+      render: shell
+  - type: input
+    id: version
+    attributes:
+      label: deploy-watch version
+      placeholder: output of `deploywatch version`
+  - type: dropdown
+    id: source
+    attributes:
+      label: Log source
+      options: [Loki, Grafana Cloud, JSON-lines file, other]
