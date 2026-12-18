@@ -29,7 +29,7 @@ Logs must cover at least an hour before the deploy, so the baseline is meaningfu
 Use the helper script; it installs nothing and only reads.
 
 ```bash
-${CLAUDE_PLUGIN_ROOT}/skills/deploy-triage/scripts/triage.sh \
+bash "${CLAUDE_PLUGIN_ROOT}/skills/deploy-triage/scripts/triage.sh" \
   --service orders-api --at 2026-12-18T14:30:00Z \
   --commit "$(git rev-parse HEAD)" --previous-commit "$(git rev-parse v2.13.4)" \
   --repo . --criticality critical \
