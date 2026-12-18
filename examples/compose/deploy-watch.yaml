@@ -1,0 +1,46 @@
+# Config used by docker-compose. It reads the demo logs that loggen writes to Loki.
+log_source:
+  type: loki
+  loki:
+    url: http://loki:3100
+    query: '{service="{{service}}", level=~"error|panic|fatal"}'
+
+changes:
+  type: none                         # the deploy event lists its changed files
+
+ownership:
+  codeowners: /etc/deploy-watch/CODEOWNERS
+  team_aliases:
+    "@acme/pricing": pricing
+    "@acme/checkout": checkout
+    "@acme/growth": growth
+    "@acme/fulfilment": fulfilment
+  people:
+    - {handle: asha, name: Asha, team: pricing, github: asha-k, emails: [asha@acme.dev]}
+    - {handle: marco, name: Marco, team: checkout, emails: [marco@acme.dev]}
+    - {handle: lena, name: Lena, team: checkout, emails: [lena@acme.dev]}
+    - {handle: priya, name: Priya, team: growth, emails: [priya@acme.dev]}
+    - {handle: tom, name: Tom, team: growth}
+    - {handle: sam, name: Sam, team: pricing}
+    - {handle: noor, name: Noor, team: checkout}
+
+oncall:
+  type: schedule
+  schedule:
+    pricing:  {members: [sam, asha], start: 2026-12-14T09:00:00Z, every: 168h}
+    checkout: {members: [noor, marco, lena], start: 2026-12-14T09:00:00Z, every: 168h}
+    growth:   {members: [tom, priya], start: 2026-12-14T09:00:00Z, every: 168h}
+
+watch:
+  baseline: 1h
+  window: 30m
+  interval: 15s
+
+services:
+  - name: orders-api
+    criticality: critical
+    team: checkout
+    rollback: {mode: recommend, min_priority: P0}
+
+sinks:
+  - type: log                        # tickets are printed: docker compose logs -f deploywatch

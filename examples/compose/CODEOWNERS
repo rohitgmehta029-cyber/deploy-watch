@@ -1,0 +1,6 @@
+*                      @acme/platform
+/internal/pricing/     @acme/pricing
+/internal/store/       @acme/checkout
+/internal/api/         @acme/checkout
+/internal/inventory/   @acme/fulfilment
+/internal/notify/      @acme/growth
