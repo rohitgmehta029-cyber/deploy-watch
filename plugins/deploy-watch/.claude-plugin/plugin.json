@@ -1,0 +1,8 @@
+{
+  "name": "deploy-watch",
+  "version": "0.1.0",
+  "description": "Triage a deploy from Claude Code: find the errors it introduced, rank them P0 to P2 and suggest who owns each one.",
+  "author": { "name": "Rohit Mehta" },
+  "homepage": "https://github.com/rohitgmehta029-cyber/deploy-watch",
+  "license": "MIT"
+}
