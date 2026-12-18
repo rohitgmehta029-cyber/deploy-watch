@@ -1,0 +1,11 @@
+{
+  "name": "deploy-watch",
+  "owner": { "name": "Rohit Mehta" },
+  "plugins": [
+    {
+      "name": "deploy-watch",
+      "source": "./plugins/deploy-watch",
+      "description": "Triage a deploy from Claude Code: find the errors it introduced, rank them P0 to P2 and suggest who owns each one."
+    }
+  ]
+}
