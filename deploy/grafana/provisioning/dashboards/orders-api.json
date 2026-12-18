@@ -1,0 +1,27 @@
+{
+  "uid": "deploy-watch-demo",
+  "title": "orders-api errors (deploy-watch demo)",
+  "schemaVersion": 39,
+  "time": {"from": "now-1h", "to": "now+30m"},
+  "refresh": "10s",
+  "panels": [
+    {
+      "type": "timeseries",
+      "title": "Error lines per minute by level",
+      "gridPos": {"x": 0, "y": 0, "w": 24, "h": 9},
+      "datasource": {"type": "loki", "uid": "loki"},
+      "targets": [
+        {"refId": "A", "expr": "sum by (level) (count_over_time({service=\"orders-api\"}[1m]))", "legendFormat": "{{level}}"}
+      ],
+      "fieldConfig": {"defaults": {"custom": {"drawStyle": "bars", "fillOpacity": 60, "stacking": {"mode": "normal"}}}}
+    },
+    {
+      "type": "logs",
+      "title": "Latest errors",
+      "gridPos": {"x": 0, "y": 9, "w": 24, "h": 14},
+      "datasource": {"type": "loki", "uid": "loki"},
+      "targets": [{"refId": "A", "expr": "{service=\"orders-api\"} | json | line_format \"{{.version}}  {{.msg}}\""}],
+      "options": {"showTime": true, "sortOrder": "Descending", "wrapLogMessage": true}
+    }
+  ]
+}
