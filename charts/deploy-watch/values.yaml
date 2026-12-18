@@ -1,0 +1,50 @@
+image:
+  repository: ghcr.io/rohitgmehta029-cyber/deploy-watch
+  tag: ""            # defaults to the chart's appVersion
+  pullPolicy: IfNotPresent
+
+replicaCount: 1      # watches are held in memory, so keep this at 1
+
+# Name of an existing Secret whose keys become environment variables,
+# e.g. DW_API_TOKEN, GITHUB_TOKEN, SLACK_WEBHOOK_URL, LOKI_PASSWORD.
+existingSecret: ""
+
+# Extra plain environment variables.
+env: {}
+
+# The deploy-watch.yaml config. Leave empty to run the built-in demo.
+# ${VAR} values are read from the environment (see existingSecret).
+config: ""
+#  log_source:
+#    type: loki
+#    loki:
+#      url: http://loki-gateway.monitoring.svc
+#  services:
+#    - name: orders-api
+#      criticality: critical
+#  sinks:
+#    - type: slack
+#      webhook_url: ${SLACK_WEBHOOK_URL}
+
+# A CODEOWNERS file to mount next to the config, at /etc/deploy-watch/CODEOWNERS.
+codeowners: ""
+
+service:
+  type: ClusterIP
+  port: 8080
+
+resources:
+  requests: {cpu: 50m, memory: 64Mi}
+  limits: {memory: 256Mi}
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 10001
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities: {drop: [ALL]}
+
+nodeSelector: {}
+tolerations: []
+affinity: {}

@@ -1,0 +1,10 @@
+apiVersion: v2
+name: deploy-watch
+description: Watches logs after a deploy, finds the errors the deploy introduced and routes them to their owners.
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
+home: https://github.com/rohitgmehta029-cyber/deploy-watch
+sources:
+  - https://github.com/rohitgmehta029-cyber/deploy-watch
+keywords: [deploy, loki, grafana, incident, triage, codeowners]
