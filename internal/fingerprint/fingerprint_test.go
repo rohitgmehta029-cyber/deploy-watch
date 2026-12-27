@@ -103,3 +103,72 @@ func TestJavaAndNode(t *testing.T) {
 		t.Fatalf("node frames = %+v (%s)", sig.Frames, sig.Language)
 	}
 }
+func TestDotNetStack(t *testing.T) {
+	stack := "System.InvalidOperationException: cart is closed\n" +
+		"   at Acme.Shop.Cart.Add(System.String sku) in /src/Shop/Cart.cs:line 42\n" +
+		"   at Acme.Shop.Repo`1.Find[T](System.Int32 id) in C:\\src\\Shop\\Repo.cs:line 7\n" +
+		"   at System.Threading.Tasks.Task.Execute()\n" +
+		"   at Acme.Shop.Program.Main() in /src/Shop/Program.cs:line 10"
+	frames, lang := ParseFrames(stack)
+	if lang != "dotnet" || len(frames) != 4 {
+		t.Fatalf("lang=%q frames=%+v", lang, frames)
+	}
+	if frames[0].Func != "Acme.Shop.Cart.Add" || frames[0].File != "/src/Shop/Cart.cs" || frames[0].Line != 42 {
+		t.Fatalf("frame0 = %+v", frames[0])
+	}
+	if frames[1].Func != "Acme.Shop.Repo`1.Find[T]" {
+		t.Fatalf("generic frame = %+v", frames[1])
+	}
+	sig := Compute("cart is closed", stack, Options{})
+	// The file-less System.* frame is framework, not in-app.
+	if len(sig.Frames) != 3 || sig.Frames[0].File != "src/Shop/Cart.cs" {
+		t.Fatalf("in-app frames = %+v", sig.Frames)
+	}
+	moved := "System.InvalidOperationException: cart is closed\n" +
+		"   at Acme.Shop.Cart.Add(System.String sku) in /src/Shop/Cart.cs:line 99\n" +
+		"   at Acme.Shop.Repo`1.Find[T](System.Int32 id) in C:\\src\\Shop\\Repo.cs:line 8\n" +
+		"   at System.Threading.Tasks.Task.Execute()\n" +
+		"   at Acme.Shop.Program.Main() in /src/Shop/Program.cs:line 11"
+	if Compute("cart is closed", moved, Options{}).ID != sig.ID {
+		t.Fatal("line numbers changed the .NET fingerprint")
+	}
+}
+
+func TestRubyStack(t *testing.T) {
+	stack := "/app/models/order.rb:12:in 'total'\n" +
+		"/app/controllers/orders_controller.rb:8:in `create'\n" +
+		"/usr/local/bundle/gems/rack-3.0/lib/rack/handler.rb:5:in 'run'\n" +
+		"/app/jobs/report_job.rb:3:in 'block in perform'"
+	frames, lang := ParseFrames(stack)
+	if lang != "ruby" || len(frames) != 4 {
+		t.Fatalf("lang=%q frames=%+v", lang, frames)
+	}
+	if frames[0].Func != "total" || frames[0].File != "/app/models/order.rb" || frames[0].Line != 12 {
+		t.Fatalf("frame0 = %+v", frames[0])
+	}
+	if frames[3].Func != "block in perform" {
+		t.Fatalf("block frame = %+v", frames[3])
+	}
+	sig := Compute("NoMethodError", stack, Options{StripPrefixes: []string{"/app/"}})
+	if len(sig.Frames) != 3 || sig.Frames[0].File != "models/order.rb" {
+		t.Fatalf("in-app frames = %+v", sig.Frames)
+	}
+	moved := "/app/models/order.rb:40:in 'total'\n" +
+		"/app/controllers/orders_controller.rb:9:in `create'\n" +
+		"/app/jobs/report_job.rb:4:in 'block in perform'"
+	if Compute("NoMethodError", moved, Options{StripPrefixes: []string{"/app/"}}).ID != sig.ID {
+		t.Fatal("line numbers changed the Ruby fingerprint")
+	}
+}
+
+func TestMessageLinesAreNotFrames(t *testing.T) {
+	for _, stack := range []string{
+		"at home (now) we wait",
+		"failed at checkout.rb for user 12",
+		"see order.rb:12 for details",
+	} {
+		if frames, _ := ParseFrames(stack); len(frames) != 0 {
+			t.Fatalf("ParseFrames(%q) = %+v, want no frames", stack, frames)
+		}
+	}
+}

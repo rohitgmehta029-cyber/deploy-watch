@@ -55,6 +55,15 @@ var (
 	rePyFrame  = regexp.MustCompile(`^\s*File "([^"]+)", line (\d+), in (\S+)`)
 	reJavaLine = regexp.MustCompile(`^\s*at ([\w.$<>]+)\(([\w.$]+):(\d+)\)`)
 	reNodeLine = regexp.MustCompile(`^\s*at (?:(\S+) \()?([^():]+):(\d+):\d+\)?$`)
+	// .NET: "at Ns.Class.Method(args) in /src/File.cs:line 42"; the
+	// "in file:line N" part is absent for framework frames. The
+	// function must contain a dot (namespace) so a message line like
+	// "at home (now)" is not read as a frame. Generic arity/method
+	// type arguments (Repo`1.Find[T]) are part of the name.
+	reDotNetLine = regexp.MustCompile(`^\s*at ((?:[\w` + "`" + `]+(?:\[[^\]]*\])?\.)+[\w` + "`" + `]+(?:\[[^\]]*\])?)\([^):]*\)(?: in (.+):line (\d+))?$`)
+	// Ruby: "/app/models/order.rb:12:in 'total'" (older Rubies use a
+	// backtick before the method name); the :in part may be absent.
+	reRubyLine = regexp.MustCompile("^\s*(\S+\.rb):(\d+)(?::in [`'](.+?)['`])?$")
 )
 
 // NormalizeMessage removes the parts of a message that change between
@@ -77,7 +86,7 @@ func NormalizeMessage(msg string) string {
 	return m
 }
 
-// ParseFrames reads frames from Go, Python, Java/Kotlin and Node.js stack traces.
+// ParseFrames reads frames from Go, Python, Java/Kotlin, Node.js, .NET and Ruby stack traces.
 // It returns all frames (top first) and the detected language.
 func ParseFrames(stack string) ([]Frame, string) {
 	lines := strings.Split(strings.ReplaceAll(stack, "\r\n", "\n"), "\n")
@@ -99,6 +108,16 @@ func ParseFrames(stack string) ([]Frame, string) {
 		if m := rePyFrame.FindStringSubmatch(ln); m != nil {
 			lang = "python"
 			pyFrames = append(pyFrames, Frame{Func: m[3], File: m[1], Line: atoi(m[2])})
+			continue
+		}
+		if m := reDotNetLine.FindStringSubmatch(ln); m != nil {
+			lang = "dotnet"
+			frames = append(frames, Frame{Func: m[1], File: m[2], Line: atoi(m[3])})
+			continue
+		}
+		if m := reRubyLine.FindStringSubmatch(ln); m != nil {
+			lang = "ruby"
+			frames = append(frames, Frame{Func: m[3], File: m[1], Line: atoi(m[2])})
 			continue
 		}
 		if m := reJavaLine.FindStringSubmatch(ln); m != nil {
@@ -124,13 +143,13 @@ func InApp(f Frame) bool {
 	p := f.File
 	for _, s := range []string{
 		"/usr/local/go/", "/usr/lib/go", "/go/pkg/mod/", "/vendor/", "runtime/", "net/http/",
-		"site-packages/", "dist-packages/", "/lib/python", "node_modules/", "node:internal",
+		"site-packages/", "dist-packages/", "/lib/python", "node_modules/", "node:internal", "/gems/",
 	} {
 		if strings.Contains(p, s) || strings.HasPrefix(p, s) {
 			return false
 		}
 	}
-	for _, s := range []string{"runtime.", "java.", "javax.", "sun.", "jdk.", "kotlin.", "org.springframework."} {
+	for _, s := range []string{"runtime.", "java.", "javax.", "sun.", "jdk.", "kotlin.", "org.springframework.", "System.", "Microsoft."} {
 		if strings.HasPrefix(f.Func, s) {
 			return false
 		}
